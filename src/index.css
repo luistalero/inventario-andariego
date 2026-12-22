@@ -1,21 +1,24 @@
 :root {
-  --color-primary: #1e3a5f;
-  --color-primary-dark: #142842;
-  --color-primary-soft: #e0ecff;
-  --color-accent: #0f2d5c;
-  --color-bg: #f1f5f9;
+  --color-primary: #1f1b18;
+  --color-primary-dark: #120f0d;
+  --color-primary-soft: #f7e8d0;
+  --color-secondary: #c87d24;
+  --color-accent: #2c5953;
+  --color-bg: #f4f1ec;
   --color-surface: #ffffff;
-  --color-surface-subtle: #f8fafc;
-  --color-border: #cbd5e1;
-  --color-border-soft: #e2e8f0;
-  --color-text: #0f172a;
-  --color-text-muted: #475569;
-  --color-success: #15803d;
-  --color-success-bg: #dcfce7;
-  --color-warning: #b45309;
-  --color-warning-bg: #fef3c7;
-  --color-error: #b91c1c;
-  --color-error-bg: #fee2e2;
+  --color-surface-subtle: #faf8f5;
+  --color-border: #d6cfc4;
+  --color-border-soft: #e7e2da;
+  --color-text: #1c1917;
+  --color-text-muted: #57534e;
+  --color-success: #235c4a;
+  --color-success-bg: #e3f1ec;
+  --color-warning: #9a5b13;
+  --color-warning-bg: #fdf2df;
+  --color-error: #b8323e;
+  --color-error-bg: #fce8ea;
+  --color-selected-bg: #fdf8f0;
+  --color-selected-border: #c87d24;
 
   --radius-sm: 8px;
   --radius-md: 14px;
@@ -94,6 +97,22 @@ button {
   align-items: center;
   justify-content: space-between;
   gap: 12px;
+}
+
+.app-header__brand {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.app-header__logo {
+  width: 44px;
+  height: 44px;
+  border-radius: 10px;
+  object-fit: contain;
+  background-color: #efede9;
+  border: 1px solid rgba(255, 255, 255, 0.25);
+  flex-shrink: 0;
 }
 
 .app-header h1 {
@@ -190,7 +209,7 @@ button {
 
 .progress-bar__fill {
   height: 100%;
-  background-color: #93c5fd;
+  background-color: var(--color-secondary);
   border-radius: 999px;
   transition: width 0.2s ease;
 }
@@ -341,7 +360,8 @@ button {
 
 .btn--ghost {
   background-color: var(--color-primary-soft);
-  color: var(--color-primary);
+  color: #7c4a10;
+  border-color: #ead3b0;
 }
 
 .btn--text {
@@ -359,7 +379,7 @@ button {
 .btn--danger-outline {
   background-color: #ffffff;
   color: var(--color-error);
-  border-color: #fecaca;
+  border-color: #f3c4c8;
 }
 
 .stack-actions {
@@ -601,18 +621,18 @@ button {
 .feedback-banner--success {
   background-color: var(--color-success-bg);
   color: var(--color-success);
-  border: 1px solid #bbf7d0;
+  border: 1px solid #b8dccf;
 }
 
 .feedback-banner--error {
   background-color: var(--color-error-bg);
   color: var(--color-error);
-  border: 1px solid #fecaca;
+  border: 1px solid #f3c4c8;
 }
 
 .conflict-box {
   background-color: var(--color-warning-bg);
-  border: 1px solid #fde68a;
+  border: 1px solid #efd3a3;
   border-radius: var(--radius-sm);
   padding: 12px;
   margin-bottom: 14px;
@@ -767,8 +787,8 @@ button {
 }
 
 .product-card--filled {
-  border-color: #93c5fd;
-  background-color: #f8fbff;
+  border-color: var(--color-selected-border);
+  background-color: var(--color-selected-bg);
 }
 
 .product-card__header {
@@ -823,9 +843,9 @@ button {
 }
 
 .chip-unit {
-  border: 1px solid #bfdbfe;
-  background-color: #eff6ff;
-  color: var(--color-primary);
+  border: 1px solid #e7d1af;
+  background-color: var(--color-selected-bg);
+  color: #7c4a10;
 }
 
 .portion-card__title {
@@ -918,8 +938,8 @@ button {
 }
 
 .check-row--checked {
-  border-color: var(--color-primary);
-  background-color: #eff6ff;
+  border-color: var(--color-selected-border);
+  background-color: var(--color-selected-bg);
 }
 
 .check-row input[type='checkbox'] {

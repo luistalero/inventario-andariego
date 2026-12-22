@@ -190,9 +190,16 @@ export function HomeScreen({
     <div className="app-shell">
       <header className="app-header">
         <div className="app-header__top">
-          <div>
-            <h1>Inventario Andariego</h1>
-            <p>Registro diario móvil</p>
+          <div className="app-header__brand">
+            <img
+              src="/andariego-logo.png"
+              alt="Logo Andariego"
+              className="app-header__logo"
+            />
+            <div>
+              <h1>Inventario Andariego</h1>
+              <p>Registro diario móvil</p>
+            </div>
           </div>
           <SaveStatusBadge status={saveStatus} lastSavedAt={lastSavedAt} />
         </div>
