@@ -1,8 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import {
-  INVENTORY_CATEGORIES,
-  SPECIAL_FULL_ROW_ITEM,
-} from '../../data/inventorySchema';
+import { INVENTORY_CATEGORIES } from '../../data/inventorySchema';
 import type { SaveStatus } from '../../hooks/useInventorySession';
 import type { InventoryHeader, InventoryRecord } from '../../types/inventory';
 import { calculateInventoryProgress } from '../../utils/inventoryHelpers';
@@ -29,7 +26,6 @@ const EDITOR_SECTIONS: EditorSectionTab[] = [
   { id: 'bebidas', label: 'Bebidas' },
   { id: 'implementos_aseo', label: 'Aseo' },
   { id: 'especias', label: 'Especias' },
-  { id: 'adobo_preparado', label: 'Adobo' },
   { id: 'porciones', label: 'Porciones' },
   { id: 'observaciones', label: 'Observaciones' },
   { id: 'proveedores', label: 'Proveedores' },
@@ -54,6 +50,8 @@ interface InventoryEditorProps {
     index: number,
     patch: { name?: string; checked?: boolean },
   ) => void;
+  isCompleting?: boolean;
+  completionError?: string | null;
   onMarkCompleted: () => void;
   onReopenDraft: () => void;
   onOpenExport: () => void;
@@ -63,6 +61,8 @@ export function InventoryEditor({
   record,
   saveStatus,
   lastSavedAt,
+  isCompleting = false,
+  completionError = null,
   onBackHome,
   onUpdateHeader,
   onUpdateQuantity,
@@ -178,16 +178,6 @@ export function InventoryEditor({
           />
         )}
 
-        {activeSectionId === 'adobo_preparado' && (
-          <CategorySection
-            title="ADOBO PREPARADO"
-            subtitle="Producto especial en Hoja 2"
-            items={[SPECIAL_FULL_ROW_ITEM]}
-            quantities={record.quantities}
-            onQuantityChange={onUpdateQuantity}
-          />
-        )}
-
         {activeSectionId === 'porciones' && (
           <PortionsSection
             portions={record.portions}
@@ -214,6 +204,8 @@ export function InventoryEditor({
         {activeSectionId === 'resumen' && (
           <ReviewSection
             record={record}
+            isCompleting={isCompleting}
+            completionError={completionError}
             onGoToSection={goToSection}
             onOpenExport={onOpenExport}
             onMarkCompleted={onMarkCompleted}

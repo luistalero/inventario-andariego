@@ -1,7 +1,6 @@
 import {
   INVENTORY_CATEGORIES,
   PORTION_ITEMS,
-  SPECIAL_FULL_ROW_ITEM,
 } from '../../data/inventorySchema';
 import type { InventoryRecord } from '../../types/inventory';
 import {
@@ -11,6 +10,8 @@ import {
 
 interface ReviewSectionProps {
   record: InventoryRecord;
+  isCompleting?: boolean;
+  completionError?: string | null;
   onGoToSection: (sectionId: string) => void;
   onOpenExport: () => void;
   onMarkCompleted: () => void;
@@ -20,6 +21,8 @@ interface ReviewSectionProps {
 
 export function ReviewSection({
   record,
+  isCompleting = false,
+  completionError = null,
   onGoToSection,
   onOpenExport,
   onMarkCompleted,
@@ -27,8 +30,6 @@ export function ReviewSection({
   onBackHome,
 }: ReviewSectionProps) {
   const progress = calculateInventoryProgress(record);
-  const adoboFilled =
-    (record.quantities[SPECIAL_FULL_ROW_ITEM.id] ?? '').trim().length > 0;
 
   return (
     <section className="section-block" aria-label="Resumen y revisión">
@@ -103,18 +104,6 @@ export function ReviewSection({
             <button
               type="button"
               className="review-row"
-              onClick={() => onGoToSection('adobo_preparado')}
-            >
-              <span>{SPECIAL_FULL_ROW_ITEM.name}</span>
-              <span className="review-row__count">
-                {adoboFilled ? '1/1' : '0/1'}
-              </span>
-            </button>
-          </li>
-          <li>
-            <button
-              type="button"
-              className="review-row"
               onClick={() => onGoToSection('porciones')}
             >
               <span>PORCIONES</span>
@@ -151,6 +140,15 @@ export function ReviewSection({
       </div>
 
       <div className="card">
+        {completionError && (
+          <div
+            role="alert"
+            className="feedback-banner feedback-banner--error"
+            style={{ marginBottom: '12px' }}
+          >
+            {completionError}
+          </div>
+        )}
         <div className="stack-actions">
           <button
             type="button"
@@ -163,9 +161,12 @@ export function ReviewSection({
             <button
               type="button"
               className="btn btn--outline btn--lg"
+              disabled={isCompleting}
               onClick={onMarkCompleted}
             >
-              Finalizar y marcar como completado
+              {isCompleting
+                ? 'Finalizando...'
+                : 'Finalizar y marcar como completado'}
             </button>
           ) : (
             <button

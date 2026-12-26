@@ -1,4 +1,7 @@
-import { QUICK_STATES, QUICK_UNITS } from '../../data/inventorySchema';
+import {
+  QUICK_STATES,
+  getQuickUnitsForProduct,
+} from '../../data/inventorySchema';
 import type { ProductSchemaItem } from '../../types/inventory';
 import { applyQuickUnit } from '../../utils/inventoryHelpers';
 
@@ -11,6 +14,7 @@ interface ProductCardProps {
 export function ProductCard({ item, value, onChange }: ProductCardProps) {
   const inputId = `qty-${item.id}`;
   const isFilled = value.trim().length > 0;
+  const availableUnits = getQuickUnitsForProduct(item.id);
 
   return (
     <article
@@ -59,7 +63,7 @@ export function ProductCard({ item, value, onChange }: ProductCardProps) {
       </div>
 
       <div className="quick-row quick-row--units" aria-label={`Unidades para ${item.name}`}>
-        {QUICK_UNITS.map((unit) => (
+        {availableUnits.map((unit) => (
           <button
             key={unit}
             type="button"

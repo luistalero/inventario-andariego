@@ -21,7 +21,10 @@ import type {
   InventoryHeader,
   InventoryRecord,
 } from '../types/inventory';
-import { generateInventoryId } from '../utils/inventoryHelpers';
+import {
+  generateInventoryId,
+  getCurrentTimeHHMM,
+} from '../utils/inventoryHelpers';
 
 export type SaveStatus = 'idle' | 'saving' | 'saved' | 'error';
 
@@ -36,7 +39,13 @@ export function useInventorySession() {
   const [lastSavedAt, setLastSavedAt] = useState<string | null>(null);
 
   const pendingRecordRef = useRef<InventoryRecord | null>(null);
+  const activeInventoryRef = useRef<InventoryRecord | null>(null);
   const saveTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const isCompletingRef = useRef(false);
+
+  useEffect(() => {
+    activeInventoryRef.current = activeInventory;
+  }, [activeInventory]);
 
   const refreshHistory = useCallback(async () => {
     const items = await listInventories();
@@ -288,16 +297,57 @@ export function useInventorySession() {
 
   const setStatus = useCallback(
     async (status: 'draft' | 'completed') => {
-      if (!activeInventory) return;
+      const latest = pendingRecordRef.current ?? activeInventoryRef.current;
+      if (!latest) return;
       const updated: InventoryRecord = {
-        ...activeInventory,
+        ...latest,
         status,
       };
-      setActiveInventory(updated);
-      await persistImmediately(updated);
+      const saved = await persistImmediately(updated);
+      if (saved) {
+        activeInventoryRef.current = saved;
+        setActiveInventory(saved);
+      }
     },
-    [activeInventory, persistImmediately],
+    [persistImmediately],
   );
+
+  const completeInventory = useCallback(async (): Promise<InventoryRecord> => {
+    if (isCompletingRef.current) {
+      throw new Error('La finalización ya está en curso.');
+    }
+
+    const latest = pendingRecordRef.current ?? activeInventoryRef.current;
+    if (!latest) {
+      throw new Error('No hay un inventario activo para finalizar.');
+    }
+
+    isCompletingRef.current = true;
+    try {
+      const horaCierre = getCurrentTimeHHMM();
+      const completedRecord: InventoryRecord = {
+        ...latest,
+        status: 'completed',
+        header: {
+          ...latest.header,
+          horaCierre,
+        },
+      };
+
+      const saved = await persistImmediately(completedRecord);
+      if (!saved) {
+        throw new Error(
+          'No se pudo guardar la finalización del inventario en el dispositivo.',
+        );
+      }
+
+      activeInventoryRef.current = saved;
+      setActiveInventory(saved);
+      return saved;
+    } finally {
+      isCompletingRef.current = false;
+    }
+  }, [persistImmediately]);
 
   const removeInventory = useCallback(
     async (id: string): Promise<void> => {
@@ -364,5 +414,6 @@ export function useInventorySession() {
     toggleSupplierItem,
     updateExtraSupplierRow,
     setStatus,
+    completeInventory,
   };
 }

@@ -21,14 +21,33 @@ export const QUICK_UNITS = [
   'gr',
   'kg',
   'litro',
-  'Paquete',
-  'Paquetes',
+  'litros',
+  'paquete',
+  'paquetes',
+] as const;
+
+export const AJO_PRODUCT_ID = 'veg_ajo';
+export const AJO_EXTRA_UNIT = 'Cabezas';
+
+/**
+ * Unidades heredadas de versiones anteriores que pueden ser reemplazadas
+ * limpiamente al editar inventarios históricos, sin mostrarse como botones.
+ */
+export const LEGACY_REPLACEABLE_UNITS = [
   'tarro',
   'tarros',
   'Cabezas',
 ] as const;
 
-export const QUICK_STATES = ['No hay', '--', 'Por Preparar'] as const;
+export function getQuickUnitsForProduct(productId: string): string[] {
+  if (productId === AJO_PRODUCT_ID) {
+    return [...QUICK_UNITS, AJO_EXTRA_UNIT];
+  }
+  return [...QUICK_UNITS];
+}
+
+export const QUICK_STATES = ['No hay', 'Por Preparar'] as const;
+export const LEGACY_QUICK_STATES = ['--'] as const;
 
 export const INVENTORY_CATEGORIES: CategorySchema[] = [
   {
@@ -185,6 +204,7 @@ export const INVENTORY_CATEGORIES: CategorySchema[] = [
       { id: 'esp_pimienta_olor', name: 'Pimienta de Olor', sheet: 2, order: 9 },
       { id: 'esp_pimienta_picante', name: 'Pimienta Picante', sheet: 2, order: 10 },
       { id: 'esp_tomillo', name: 'Tomillo', sheet: 2, order: 11 },
+      { id: 'esp_adobo_preparado', name: 'ADOBO PREPARADO', sheet: 2, order: 12 },
     ],
   },
 ];
@@ -193,7 +213,7 @@ export const SPECIAL_FULL_ROW_ITEM: ProductSchemaItem = {
   id: 'esp_adobo_preparado',
   name: 'ADOBO PREPARADO',
   sheet: 2,
-  order: 1,
+  order: 12,
 };
 
 export const PORTION_ITEMS: PortionSchemaItem[] = [
@@ -319,10 +339,7 @@ export const SUPPLIER_GROUPS: SupplierGroupSchema[] = [
 ];
 
 export function getAllProductItems(): ProductSchemaItem[] {
-  return [
-    ...INVENTORY_CATEGORIES.flatMap((category) => category.items),
-    SPECIAL_FULL_ROW_ITEM,
-  ];
+  return INVENTORY_CATEGORIES.flatMap((category) => category.items);
 }
 
 export function createEmptyInventoryRecord(id: string): InventoryRecord {

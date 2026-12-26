@@ -89,7 +89,9 @@ export async function renderSheet2Canvas(
 
   const especiasCat = INVENTORY_CATEGORIES.find((c) => c.id === 'especias');
   const especiasSheet2 =
-    especiasCat?.items.filter((item) => item.sheet === 2) ?? [];
+    especiasCat?.items.filter(
+      (item) => item.sheet === 2 && item.id !== SPECIAL_FULL_ROW_ITEM.id,
+    ) ?? [];
 
   const titleH = 30;
   drawRect(

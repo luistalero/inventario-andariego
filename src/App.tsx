@@ -29,12 +29,15 @@ function App() {
     toggleSupplierItem,
     updateExtraSupplierRow,
     setStatus,
+    completeInventory,
   } = useInventorySession();
 
   const [view, setView] = useState<ScreenView>('home');
   const [exportTarget, setExportTarget] = useState<InventoryRecord | null>(
     null,
   );
+  const [isCompleting, setIsCompleting] = useState(false);
+  const [completionError, setCompletionError] = useState<string | null>(null);
   const viewRef = useRef<ScreenView>(view);
   const exportTargetRef = useRef<InventoryRecord | null>(exportTarget);
 
@@ -114,6 +117,27 @@ function App() {
     setExportTarget(target);
   };
 
+  const handleMarkCompleted = async () => {
+    if (isCompleting) return;
+    setIsCompleting(true);
+    setCompletionError(null);
+    try {
+      const savedCompleted = await completeInventory();
+      if (!exportTargetRef.current) {
+        window.history.pushState({ screen: 'export' }, '');
+      }
+      setExportTarget(savedCompleted);
+    } catch (error) {
+      setCompletionError(
+        error instanceof Error
+          ? error.message
+          : 'No se pudo finalizar el inventario.',
+      );
+    } finally {
+      setIsCompleting(false);
+    }
+  };
+
   if (view === 'editor' && activeInventory) {
     return (
       <>
@@ -121,6 +145,8 @@ function App() {
           record={activeInventory}
           saveStatus={saveStatus}
           lastSavedAt={lastSavedAt}
+          isCompleting={isCompleting}
+          completionError={completionError}
           onBackHome={() => void handleBackHome()}
           onUpdateHeader={updateHeader}
           onUpdateQuantity={updateQuantity}
@@ -128,8 +154,11 @@ function App() {
           onUpdateObservations={updateObservations}
           onToggleSupplierItem={toggleSupplierItem}
           onUpdateExtraSupplierRow={updateExtraSupplierRow}
-          onMarkCompleted={() => void setStatus('completed')}
-          onReopenDraft={() => void setStatus('draft')}
+          onMarkCompleted={() => void handleMarkCompleted()}
+          onReopenDraft={() => {
+            setCompletionError(null);
+            void setStatus('draft');
+          }}
           onOpenExport={() => void handleOpenExport(activeInventory)}
         />
         {exportTarget && (

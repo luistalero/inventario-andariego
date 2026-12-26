@@ -1,4 +1,7 @@
 import {
+  AJO_EXTRA_UNIT,
+  LEGACY_QUICK_STATES,
+  LEGACY_REPLACEABLE_UNITS,
   PORTION_ITEMS,
   QUICK_STATES,
   QUICK_UNITS,
@@ -61,17 +64,28 @@ export function applyQuickUnit(currentValue: string, unit: string): string {
     return unit;
   }
 
-  const isQuickState = (QUICK_STATES as readonly string[]).some(
+  const allStates: readonly string[] = [
+    ...QUICK_STATES,
+    ...LEGACY_QUICK_STATES,
+  ];
+  const isQuickState = allStates.some(
     (state) => state.toLowerCase() === trimmed.toLowerCase(),
   );
   if (isQuickState) {
     return unit;
   }
 
-  const unitsPattern = QUICK_UNITS.map((u) =>
-    u.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'),
-  ).join('|');
-  const trailingUnitRegex = new RegExp(`\\s*(?:${unitsPattern})$`, 'i');
+  // Ordenar de mayor a menor longitud para que "paquetes" o "litros" coincidan antes que "paquete" o "litro"
+  const allUnits = [
+    ...QUICK_UNITS,
+    AJO_EXTRA_UNIT,
+    ...LEGACY_REPLACEABLE_UNITS,
+  ].sort((a, b) => b.length - a.length);
+
+  const unitsPattern = allUnits
+    .map((u) => u.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'))
+    .join('|');
+  const trailingUnitRegex = new RegExp(`(?:^|\\s+)(?:${unitsPattern})$`, 'i');
 
   if (trailingUnitRegex.test(trimmed)) {
     const base = trimmed.replace(trailingUnitRegex, '').trim();

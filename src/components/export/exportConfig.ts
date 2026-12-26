@@ -4,13 +4,13 @@
  * independiente del tamaño de pantalla del dispositivo móvil.
  */
 export const EXPORT_TEMPLATES_CONFIG = {
-  inkColor: '#0f2d5c', // Azul oscuro legible para datos diligenciados
-  headerBgColor: '#334155', // Gris pizarra oscuro para encabezados de sección
-  subHeaderBgColor: '#e2e8f0', // Gris claro para sub-encabezados
-  borderColor: '#1e293b', // Borde firme tipo documento impreso
-  lightBorderColor: '#94a3b8', // Líneas internas suaves
-  printedTextColor: '#0f172a', // Negro/azulado oscuro para texto impreso
-  sheetBgColor: '#ffffff',
+  inkColor: '#2C5953', // Verde oscuro de la paleta oficial para diferenciar datos diligenciados
+  headerBgColor: '#1F1B18', // Primario oscuro para encabezados y separadores
+  subHeaderBgColor: '#F7E8D0', // Secundario suave cálido para sub-encabezados
+  borderColor: '#1C1917', // Borde firme para lectura operativa e impresión
+  lightBorderColor: '#C87D24', // Secundario naranja para casillas y detalles sutiles
+  printedTextColor: '#1C1917', // Texto principal impreso
+  sheetBgColor: '#FFFFFF', // Fondo blanco limpio
   sheetWidthPx: 1654,
   sheetHeightPx: 2339,
   sheet1Filename: 'inventario_andariego_hoja_1.png',

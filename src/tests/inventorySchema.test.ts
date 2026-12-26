@@ -4,11 +4,15 @@ import {
   EXTRA_SUPPLIER_ROWS_COUNT,
   INVENTORY_CATEGORIES,
   PORTION_ITEMS,
+  QUICK_STATES,
+  QUICK_UNITS,
   SPECIAL_FULL_ROW_ITEM,
   SUPPLIER_GROUPS,
   createEmptyInventoryRecord,
   getAllProductItems,
+  getQuickUnitsForProduct,
 } from '../data/inventorySchema';
+import { applyQuickUnit } from '../utils/inventoryHelpers';
 
 describe('inventorySchema', () => {
   it('contiene todas las categorías y cantidades exactas de productos de Hoja 1 y Hoja 2', () => {
@@ -35,15 +39,49 @@ describe('inventorySchema', () => {
       implementos_cocina: 6,
       bebidas: 15,
       implementos_aseo: 10,
-      especias: 11,
+      especias: 12,
     });
 
-    // 92 en categorías + 1 (ADOBO PREPARADO) = 93
+    // 93 productos totales (con ADOBO PREPARADO integrado en especias)
     expect(getAllProductItems()).toHaveLength(93);
+    expect(SPECIAL_FULL_ROW_ITEM.id).toBe('esp_adobo_preparado');
     expect(SPECIAL_FULL_ROW_ITEM.name).toBe('ADOBO PREPARADO');
     expect(PORTION_ITEMS).toHaveLength(4);
     expect(SUPPLIER_GROUPS).toHaveLength(7);
     expect(EXTRA_SUPPLIER_ROWS_COUNT).toBe(4);
+  });
+
+  it('define exactamente las siete unidades rápidas, Cabezas solo para Ajo, estados permitidos y reemplazo limpio de unidades históricas', () => {
+    expect(QUICK_UNITS).toEqual([
+      'und',
+      'gr',
+      'kg',
+      'litro',
+      'litros',
+      'paquete',
+      'paquetes',
+    ]);
+    expect(QUICK_STATES).toEqual(['No hay', 'Por Preparar']);
+
+    expect(getQuickUnitsForProduct('veg_ajo')).toEqual([
+      'und',
+      'gr',
+      'kg',
+      'litro',
+      'litros',
+      'paquete',
+      'paquetes',
+      'Cabezas',
+    ]);
+    expect(getQuickUnitsForProduct('mat_aceite')).toEqual([...QUICK_UNITS]);
+    expect(getQuickUnitsForProduct('mat_mayonesa')).toEqual([...QUICK_UNITS]);
+
+    // Reemplazo limpio sin concatenar unidades actuales ni heredadas
+    expect(applyQuickUnit('1 tarro', 'litro')).toBe('1 litro');
+    expect(applyQuickUnit('2 tarros', 'litros')).toBe('2 litros');
+    expect(applyQuickUnit('15 Cabezas', 'kg')).toBe('15 kg');
+    expect(applyQuickUnit('3 Paquetes', 'paquete')).toBe('3 paquete');
+    expect(applyQuickUnit('--', 'und')).toBe('und');
   });
 
   it('no tiene identificadores duplicados en productos, categorías, porciones ni proveedores', () => {
