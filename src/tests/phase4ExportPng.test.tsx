@@ -253,10 +253,10 @@ describe('Fase 4 — Generación, descarga y compartición de las dos hojas PNG'
     }
     expect(drawnTexts).toContain(UNASSIGNED_GROUP_NAME);
 
-    // Verificar los 100 productos únicos de compra en el renderizado
+    // Verificar los 97 productos únicos de compra en el renderizado
     const allGroups = getAllPurchaseChecklistGroups();
     const allNames = allGroups.flatMap((g) => g.items.map((i) => i.name));
-    expect(allNames).toHaveLength(100);
+    expect(allNames).toHaveLength(97);
     for (const name of allNames) {
       expect(drawnTexts).toContain(name);
     }

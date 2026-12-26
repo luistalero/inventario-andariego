@@ -1,4 +1,8 @@
-import type { ProductSchemaItem } from '../../types/inventory';
+import type {
+  LiquidConversionSnapshot,
+  LiquidDensitiesConfig,
+  ProductSchemaItem,
+} from '../../types/inventory';
 import { ProductCard } from './ProductCard';
 
 interface CategorySectionProps {
@@ -6,6 +10,8 @@ interface CategorySectionProps {
   subtitle?: string;
   items: ProductSchemaItem[];
   quantities: Record<string, string>;
+  liquidConversions?: Record<string, LiquidConversionSnapshot>;
+  liquidDensities?: LiquidDensitiesConfig;
   onQuantityChange: (productId: string, value: string) => void;
 }
 
@@ -14,6 +20,8 @@ export function CategorySection({
   subtitle,
   items,
   quantities,
+  liquidConversions = {},
+  liquidDensities = {},
   onQuantityChange,
 }: CategorySectionProps) {
   const filledCount = items.filter(
@@ -38,6 +46,11 @@ export function CategorySection({
             key={item.id}
             item={item}
             value={quantities[item.id] ?? ''}
+            conversion={liquidConversions[item.id]}
+            hasConfiguredDensity={
+              typeof liquidDensities[item.id] === 'number' &&
+              liquidDensities[item.id] > 0
+            }
             onChange={(val) => onQuantityChange(item.id, val)}
           />
         ))}

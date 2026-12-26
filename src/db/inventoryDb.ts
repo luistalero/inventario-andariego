@@ -3,11 +3,21 @@ import {
   createEmptyInventoryRecord,
   INVENTORY_SCHEMA_VERSION,
 } from '../data/inventorySchema';
-import type { InventoryBackupPayload, InventoryRecord } from '../types/inventory';
+import type {
+  InventoryBackupPayload,
+  InventoryRecord,
+  LiquidConversionSnapshot,
+  LiquidDensitiesConfig,
+} from '../types/inventory';
+import {
+  calculateLiquidConversion,
+  isDensityConfigurableProduct,
+} from '../utils/densityConversion';
 
 export const DB_NAME = 'andariego-inventario-db';
 export const DB_VERSION = 1;
 const ACTIVE_INVENTORY_META_KEY = 'activeInventoryId';
+const LIQUID_DENSITIES_META_KEY = 'liquidDensities';
 
 export type ConflictResolutionStrategy = 'skip' | 'duplicate';
 
@@ -111,6 +121,57 @@ export async function getActiveInventoryId(): Promise<string | null> {
   return entry?.value ?? null;
 }
 
+export async function getLiquidDensities(): Promise<LiquidDensitiesConfig> {
+  const db = await getInventoryDb();
+  const entry = await db.get('appMeta', LIQUID_DENSITIES_META_KEY);
+  if (!entry?.value) {
+    return {};
+  }
+
+  try {
+    const parsed: unknown = JSON.parse(entry.value);
+    if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) {
+      return {};
+    }
+    const clean: LiquidDensitiesConfig = {};
+    for (const [productId, val] of Object.entries(parsed)) {
+      if (
+        isDensityConfigurableProduct(productId) &&
+        typeof val === 'number' &&
+        Number.isFinite(val) &&
+        val > 0
+      ) {
+        clean[productId] = val;
+      }
+    }
+    return clean;
+  } catch {
+    return {};
+  }
+}
+
+export async function setLiquidDensities(
+  densities: LiquidDensitiesConfig,
+): Promise<LiquidDensitiesConfig> {
+  const clean: LiquidDensitiesConfig = {};
+  for (const [productId, val] of Object.entries(densities)) {
+    if (
+      isDensityConfigurableProduct(productId) &&
+      typeof val === 'number' &&
+      Number.isFinite(val) &&
+      val > 0
+    ) {
+      clean[productId] = val;
+    }
+  }
+  const db = await getInventoryDb();
+  await db.put('appMeta', {
+    key: LIQUID_DENSITIES_META_KEY,
+    value: JSON.stringify(clean),
+  });
+  return clean;
+}
+
 /**
  * Crea un nuevo inventario reutilizando explícitamente las cantidades (y opcionalmente porciones)
  * de un registro anterior, sin arrastrar fechas, horas, observaciones ni marcas de OBLIGATORIO COMPRAR.
@@ -118,7 +179,11 @@ export async function getActiveInventoryId(): Promise<string | null> {
 export function createInventoryFromPrevious(
   source: InventoryRecord,
   newId: string,
-  options: { reuseQuantities?: boolean; reusePortions?: boolean } = {
+  options: {
+    reuseQuantities?: boolean;
+    reusePortions?: boolean;
+    currentDensities?: LiquidDensitiesConfig;
+  } = {
     reuseQuantities: true,
     reusePortions: false,
   },
@@ -128,10 +193,22 @@ export function createInventoryFromPrevious(
   base.header.responsable = source.header.responsable;
 
   if (options.reuseQuantities !== false) {
+    const densities = options.currentDensities ?? {};
+    const nextConversions: Record<string, LiquidConversionSnapshot> = {};
+
     for (const key of Object.keys(base.quantities)) {
       if (key in source.quantities) {
-        base.quantities[key] = source.quantities[key];
+        const qty = source.quantities[key];
+        base.quantities[key] = qty;
+        const conv = calculateLiquidConversion(key, qty, densities[key]);
+        if (conv) {
+          nextConversions[key] = conv;
+        }
       }
+    }
+
+    if (Object.keys(nextConversions).length > 0) {
+      base.liquidConversions = nextConversions;
     }
   }
 
@@ -257,6 +334,35 @@ function validateInventoryRecord(raw: unknown, index: number): InventoryRecord {
       throw new Error(
         `El registro "${raw.id}" contiene una fila adicional inválida.`,
       );
+    }
+  }
+
+  if (raw.liquidConversions !== undefined) {
+    if (!isPlainObject(raw.liquidConversions)) {
+      throw new Error(
+        `El registro "${raw.id}" tiene conversiones líquidas con formato inválido.`,
+      );
+    }
+    for (const [key, conv] of Object.entries(raw.liquidConversions)) {
+      if (
+        !isPlainObject(conv) ||
+        typeof conv.productId !== 'string' ||
+        conv.productId !== key ||
+        !isDensityConfigurableProduct(conv.productId) ||
+        typeof conv.grams !== 'number' ||
+        !Number.isFinite(conv.grams) ||
+        conv.grams <= 0 ||
+        typeof conv.density !== 'number' ||
+        !Number.isFinite(conv.density) ||
+        conv.density <= 0 ||
+        typeof conv.milliliters !== 'number' ||
+        !Number.isFinite(conv.milliliters) ||
+        conv.milliliters <= 0
+      ) {
+        throw new Error(
+          `El registro "${raw.id}" contiene una conversión de densidad inválida en "${key}".`,
+        );
+      }
     }
   }
 

@@ -61,6 +61,15 @@ export interface ExtraSupplierRow {
   checked: boolean;
 }
 
+export interface LiquidConversionSnapshot {
+  productId: string;
+  grams: number;
+  density: number;
+  milliliters: number;
+}
+
+export type LiquidDensitiesConfig = Record<string, number>;
+
 export interface InventoryRecord {
   id: string;
   createdAt: string;
@@ -69,6 +78,8 @@ export interface InventoryRecord {
   header: InventoryHeader;
   /** Mapa productId -> valor de cantidad ingresado (ej. "4 und", "1 kg", "No hay", "--"). */
   quantities: Record<string, string>;
+  /** Snapshots opcionales de conversión gr/kg -> ml por densidad aplicada en este inventario. */
+  liquidConversions?: Record<string, LiquidConversionSnapshot>;
   /** Mapa portionId -> { gramaje, porciones }. */
   portions: Record<string, PortionValue>;
   observations: string;

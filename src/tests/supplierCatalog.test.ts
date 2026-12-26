@@ -12,13 +12,13 @@ import {
 } from '../data/supplierCatalog';
 
 describe('supplierCatalog (lista completa de compras)', () => {
-  it('conserva intactos los 7 proveedores originales y sus 56 productos', () => {
+  it('conserva los 7 proveedores originales con 53 productos tras la limpieza v1.4', () => {
     expect(SUPPLIER_GROUPS).toHaveLength(7);
     const totalSupplierProducts = SUPPLIER_GROUPS.reduce(
       (sum, g) => sum + g.items.length,
       0,
     );
-    expect(totalSupplierProducts).toBe(56);
+    expect(totalSupplierProducts).toBe(53);
     expect(INVENTORY_CATEGORIES).toHaveLength(8);
   });
 

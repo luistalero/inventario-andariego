@@ -24,6 +24,8 @@ function App() {
     executeBackupImport,
     updateHeader,
     updateQuantity,
+    updateLiquidDensity,
+    liquidDensities,
     updatePortion,
     updateObservations,
     toggleSupplierItem,
@@ -143,6 +145,7 @@ function App() {
       <>
         <InventoryEditor
           record={activeInventory}
+          liquidDensities={liquidDensities}
           saveStatus={saveStatus}
           lastSavedAt={lastSavedAt}
           isCompleting={isCompleting}
@@ -176,6 +179,7 @@ function App() {
       <HomeScreen
         activeInventory={activeInventory}
         history={history}
+        liquidDensities={liquidDensities}
         saveStatus={saveStatus}
         lastSavedAt={lastSavedAt}
         onStartNew={() => void handleStartNew()}
@@ -184,6 +188,7 @@ function App() {
         onExportPng={(record) => void handleOpenExport(record)}
         onReuseInventory={(source) => void handleReuseInventory(source)}
         onDeleteInventory={removeInventory}
+        onSaveDensity={updateLiquidDensity}
         onExportBackup={exportBackup}
         onInspectBackupText={inspectBackupText}
         onExecuteBackupImport={executeBackupImport}

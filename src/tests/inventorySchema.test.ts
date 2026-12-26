@@ -75,6 +75,14 @@ describe('inventorySchema', () => {
     ]);
     expect(getQuickUnitsForProduct('mat_aceite')).toEqual([...QUICK_UNITS]);
     expect(getQuickUnitsForProduct('mat_mayonesa')).toEqual([...QUICK_UNITS]);
+    expect(getQuickUnitsForProduct('mat_salsa_soya')).toEqual([
+      ...QUICK_UNITS,
+      'envase',
+    ]);
+    expect(getQuickUnitsForProduct('mat_salsa_chipotle')).toEqual([
+      ...QUICK_UNITS,
+      'envase',
+    ]);
 
     // Reemplazo limpio sin concatenar unidades actuales ni heredadas
     expect(applyQuickUnit('1 tarro', 'litro')).toBe('1 litro');

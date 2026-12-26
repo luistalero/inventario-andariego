@@ -1,5 +1,6 @@
 import { INVENTORY_CATEGORIES } from '../../data/inventorySchema';
 import type { InventoryRecord } from '../../types/inventory';
+import { formatQuantityWithConversion } from '../../utils/densityConversion';
 import {
   createSheetCanvas,
   drawFittedText,
@@ -245,7 +246,10 @@ export async function renderSheet1Canvas(
       );
 
       // Celdas de cantidades
-      const leftQty = record.quantities[leftItem.id] ?? '';
+      const leftQty = formatQuantityWithConversion(
+        record.quantities[leftItem.id] ?? '',
+        record.liquidConversions?.[leftItem.id],
+      );
       drawRect(
         ctx,
         { x: rightBlockX, y, w: subColW, h: rowH },
@@ -263,7 +267,12 @@ export async function renderSheet1Canvas(
         },
       );
 
-      const rightQty = rightItem ? (record.quantities[rightItem.id] ?? '') : '';
+      const rightQty = rightItem
+        ? formatQuantityWithConversion(
+            record.quantities[rightItem.id] ?? '',
+            record.liquidConversions?.[rightItem.id],
+          )
+        : '';
       drawRect(
         ctx,
         { x: rightBlockX + subColW, y, w: subColW, h: rowH },

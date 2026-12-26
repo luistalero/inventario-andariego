@@ -1,7 +1,11 @@
 import { useEffect, useRef, useState } from 'react';
 import { INVENTORY_CATEGORIES } from '../../data/inventorySchema';
 import type { SaveStatus } from '../../hooks/useInventorySession';
-import type { InventoryHeader, InventoryRecord } from '../../types/inventory';
+import type {
+  InventoryHeader,
+  InventoryRecord,
+  LiquidDensitiesConfig,
+} from '../../types/inventory';
 import { calculateInventoryProgress } from '../../utils/inventoryHelpers';
 import { CategorySection } from './CategorySection';
 import { HeaderForm } from './HeaderForm';
@@ -34,6 +38,7 @@ const EDITOR_SECTIONS: EditorSectionTab[] = [
 
 interface InventoryEditorProps {
   record: InventoryRecord;
+  liquidDensities: LiquidDensitiesConfig;
   saveStatus: SaveStatus;
   lastSavedAt: string | null;
   onBackHome: () => void;
@@ -59,6 +64,7 @@ interface InventoryEditorProps {
 
 export function InventoryEditor({
   record,
+  liquidDensities,
   saveStatus,
   lastSavedAt,
   isCompleting = false,
@@ -174,6 +180,8 @@ export function InventoryEditor({
             }
             items={activeCategory.items}
             quantities={record.quantities}
+            liquidConversions={record.liquidConversions}
+            liquidDensities={liquidDensities}
             onQuantityChange={onUpdateQuantity}
           />
         )}

@@ -8,6 +8,7 @@ import type { SaveStatus } from '../../hooks/useInventorySession';
 import type {
   InventoryBackupPayload,
   InventoryRecord,
+  LiquidDensitiesConfig,
 } from '../../types/inventory';
 import {
   calculateInventoryProgress,
@@ -20,12 +21,14 @@ import {
 } from '../../utils/nativeFiles';
 import { ConfirmDeleteDialog } from './ConfirmDeleteDialog';
 import { ConfirmReuseDialog } from './ConfirmReuseDialog';
+import { DensitySettingsModal } from './DensitySettingsModal';
 import { ImportBackupDialog } from './ImportBackupDialog';
 import { SaveStatusBadge } from './SaveStatusBadge';
 
 interface HomeScreenProps {
   activeInventory: InventoryRecord | null;
   history: InventoryRecord[];
+  liquidDensities: LiquidDensitiesConfig;
   saveStatus: SaveStatus;
   lastSavedAt: string | null;
   onStartNew: () => void;
@@ -34,6 +37,7 @@ interface HomeScreenProps {
   onExportPng: (record: InventoryRecord) => void;
   onReuseInventory: (source: InventoryRecord) => void;
   onDeleteInventory: (id: string) => Promise<void>;
+  onSaveDensity: (productId: string, density: number | null) => Promise<void>;
   onExportBackup: () => Promise<InventoryBackupPayload>;
   onInspectBackupText: (jsonText: string) => Promise<BackupImportAnalysis>;
   onExecuteBackupImport: (
@@ -50,6 +54,7 @@ interface FeedbackMessage {
 export function HomeScreen({
   activeInventory,
   history,
+  liquidDensities,
   saveStatus,
   lastSavedAt,
   onStartNew,
@@ -58,6 +63,7 @@ export function HomeScreen({
   onExportPng,
   onReuseInventory,
   onDeleteInventory,
+  onSaveDensity,
   onExportBackup,
   onInspectBackupText,
   onExecuteBackupImport,
@@ -69,6 +75,7 @@ export function HomeScreen({
     useState<InventoryRecord | null>(null);
   const [importAnalysis, setImportAnalysis] =
     useState<BackupImportAnalysis | null>(null);
+  const [showDensities, setShowDensities] = useState(false);
   const [showHistory, setShowHistory] = useState(true);
   const [feedback, setFeedback] = useState<FeedbackMessage | null>(null);
 
@@ -231,6 +238,14 @@ export function HomeScreen({
                 {latestProgress ? ` (${latestProgress.percentage}%)` : ''}
               </button>
             )}
+
+            <button
+              type="button"
+              className="btn btn--secondary btn--lg"
+              onClick={() => setShowDensities(true)}
+            >
+              Densidades (gr → ml)
+            </button>
           </div>
         </section>
 
@@ -400,6 +415,14 @@ export function HomeScreen({
           analysis={importAnalysis}
           onCancel={() => setImportAnalysis(null)}
           onConfirm={(strategy) => void handleConfirmImport(strategy)}
+        />
+      )}
+
+      {showDensities && (
+        <DensitySettingsModal
+          densities={liquidDensities}
+          onSaveDensity={onSaveDensity}
+          onClose={() => setShowDensities(false)}
         />
       )}
     </div>

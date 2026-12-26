@@ -28,20 +28,29 @@ export const QUICK_UNITS = [
 
 export const AJO_PRODUCT_ID = 'veg_ajo';
 export const AJO_EXTRA_UNIT = 'Cabezas';
+export const ENVASE_PRODUCT_IDS = [
+  'mat_salsa_soya',
+  'mat_salsa_chipotle',
+] as const;
+export const ENVASE_EXTRA_UNIT = 'envase';
 
 /**
- * Unidades heredadas de versiones anteriores que pueden ser reemplazadas
- * limpiamente al editar inventarios históricos, sin mostrarse como botones.
+ * Unidades heredadas o especiales que pueden ser reemplazadas
+ * limpiamente al editar cantidades existentes.
  */
 export const LEGACY_REPLACEABLE_UNITS = [
   'tarro',
   'tarros',
   'Cabezas',
+  'envase',
 ] as const;
 
 export function getQuickUnitsForProduct(productId: string): string[] {
   if (productId === AJO_PRODUCT_ID) {
     return [...QUICK_UNITS, AJO_EXTRA_UNIT];
+  }
+  if ((ENVASE_PRODUCT_IDS as readonly string[]).includes(productId)) {
+    return [...QUICK_UNITS, ENVASE_EXTRA_UNIT];
   }
   return [...QUICK_UNITS];
 }
@@ -243,11 +252,9 @@ export const SUPPLIER_GROUPS: SupplierGroupSchema[] = [
     order: 2,
     items: [
       { id: 'prov_dc_bolsa_10kg', name: 'Bolsa 10 kg', order: 1 },
-      { id: 'prov_dc_bolsa_ziploc', name: 'Bolsa Ziploc', order: 2 },
-      { id: 'prov_dc_contenedor_2oz', name: 'Contenedor 2 onzas', order: 3 },
-      { id: 'prov_dc_contenedor_24oz', name: 'Contenedor 24 onzas', order: 4 },
-      { id: 'prov_dc_j1', name: 'J1', order: 5 },
-      { id: 'prov_dc_papel_parafinado', name: 'Papel Parafinado completo', order: 6 },
+      { id: 'prov_dc_contenedor_24oz', name: 'Contenedor 24 onzas', order: 2 },
+      { id: 'prov_dc_j1', name: 'J1', order: 3 },
+      { id: 'prov_dc_papel_parafinado', name: 'Papel Parafinado completo', order: 4 },
     ],
   },
   {
@@ -330,10 +337,9 @@ export const SUPPLIER_GROUPS: SupplierGroupSchema[] = [
       { id: 'prov_d1_bolsa_nachos', name: 'Bolsa de Nachos', order: 3 },
       { id: 'prov_d1_crema_leche', name: 'Crema de Leche', order: 4 },
       { id: 'prov_d1_papel_absorbente', name: 'Papel Absorbente', order: 5 },
-      { id: 'prov_d1_ramen', name: 'RAMEN', order: 6 },
-      { id: 'prov_d1_sal', name: 'Sal', order: 7 },
-      { id: 'prov_d1_servilleta', name: 'Servilleta', order: 8 },
-      { id: 'prov_d1_vinagre', name: 'Vinagre', order: 9 },
+      { id: 'prov_d1_sal', name: 'Sal', order: 6 },
+      { id: 'prov_d1_servilleta', name: 'Servilleta', order: 7 },
+      { id: 'prov_d1_vinagre', name: 'Vinagre', order: 8 },
     ],
   },
 ];

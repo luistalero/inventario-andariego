@@ -7,11 +7,13 @@ import {
   exportInventoriesBackup,
   getActiveInventoryId,
   getInventoryById,
+  getLiquidDensities,
   importInventoriesWithResolution,
   listInventories,
   parseBackupJson,
   saveInventory,
   setActiveInventoryId,
+  setLiquidDensities,
   type BackupImportAnalysis,
   type BackupImportResult,
   type ConflictResolutionStrategy,
@@ -20,7 +22,9 @@ import type {
   InventoryBackupPayload,
   InventoryHeader,
   InventoryRecord,
+  LiquidDensitiesConfig,
 } from '../types/inventory';
+import { calculateLiquidConversion } from '../utils/densityConversion';
 import {
   generateInventoryId,
   getCurrentTimeHHMM,
@@ -37,15 +41,22 @@ export function useInventorySession() {
   const [history, setHistory] = useState<InventoryRecord[]>([]);
   const [saveStatus, setSaveStatus] = useState<SaveStatus>('idle');
   const [lastSavedAt, setLastSavedAt] = useState<string | null>(null);
+  const [liquidDensities, setLiquidDensitiesState] =
+    useState<LiquidDensitiesConfig>({});
 
   const pendingRecordRef = useRef<InventoryRecord | null>(null);
   const activeInventoryRef = useRef<InventoryRecord | null>(null);
+  const liquidDensitiesRef = useRef<LiquidDensitiesConfig>({});
   const saveTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const isCompletingRef = useRef(false);
 
   useEffect(() => {
     activeInventoryRef.current = activeInventory;
   }, [activeInventory]);
+
+  useEffect(() => {
+    liquidDensitiesRef.current = liquidDensities;
+  }, [liquidDensities]);
 
   const refreshHistory = useCallback(async () => {
     const items = await listInventories();
@@ -113,13 +124,16 @@ export function useInventorySession() {
 
     async function hydrate() {
       try {
-        const [activeId, all] = await Promise.all([
+        const [activeId, all, densities] = await Promise.all([
           getActiveInventoryId(),
           listInventories(),
+          getLiquidDensities(),
         ]);
 
         if (cancelled) return;
         setHistory(all);
+        liquidDensitiesRef.current = densities;
+        setLiquidDensitiesState(densities);
 
         if (activeId) {
           const found =
@@ -214,7 +228,10 @@ export function useInventorySession() {
       const cloned = createInventoryFromPrevious(
         source,
         generateInventoryId(),
-        options,
+        {
+          ...options,
+          currentDensities: liquidDensitiesRef.current,
+        },
       );
       const saved = (await persistImmediately(cloned)) ?? cloned;
       await setActiveInventoryId(saved.id);
@@ -236,12 +253,77 @@ export function useInventorySession() {
 
   const updateQuantity = useCallback(
     (productId: string, value: string) => {
-      mutateActiveInventory((curr) => ({
-        ...curr,
-        quantities: { ...curr.quantities, [productId]: value },
-      }));
+      mutateActiveInventory((curr) => {
+        const density = liquidDensitiesRef.current[productId];
+        const conversion = calculateLiquidConversion(productId, value, density);
+        const nextConversions = { ...(curr.liquidConversions ?? {}) };
+
+        if (conversion) {
+          nextConversions[productId] = conversion;
+        } else {
+          delete nextConversions[productId];
+        }
+
+        return {
+          ...curr,
+          quantities: { ...curr.quantities, [productId]: value },
+          liquidConversions:
+            Object.keys(nextConversions).length > 0
+              ? nextConversions
+              : undefined,
+        };
+      });
     },
     [mutateActiveInventory],
+  );
+
+  const updateLiquidDensity = useCallback(
+    async (productId: string, density: number | null): Promise<void> => {
+      const next: LiquidDensitiesConfig = { ...liquidDensitiesRef.current };
+      if (density === null) {
+        delete next[productId];
+      } else {
+        next[productId] = density;
+      }
+      const savedDensities = await setLiquidDensities(next);
+      liquidDensitiesRef.current = savedDensities;
+      setLiquidDensitiesState(savedDensities);
+
+      // Si hay un borrador activo, recalcular y persistir únicamente su snapshot para ese producto.
+      // Nunca modificar inventarios completados ni registros históricos.
+      const currentActive =
+        pendingRecordRef.current ?? activeInventoryRef.current;
+      if (currentActive && currentActive.status === 'draft') {
+        const qty = currentActive.quantities[productId] ?? '';
+        const newConversion = calculateLiquidConversion(
+          productId,
+          qty,
+          savedDensities[productId],
+        );
+        const nextConversions = { ...(currentActive.liquidConversions ?? {}) };
+
+        if (newConversion) {
+          nextConversions[productId] = newConversion;
+        } else {
+          delete nextConversions[productId];
+        }
+
+        const updatedDraft: InventoryRecord = {
+          ...currentActive,
+          liquidConversions:
+            Object.keys(nextConversions).length > 0
+              ? nextConversions
+              : undefined,
+        };
+
+        const savedDraft = await persistImmediately(updatedDraft);
+        if (savedDraft) {
+          activeInventoryRef.current = savedDraft;
+          setActiveInventory(savedDraft);
+        }
+      }
+    },
+    [persistImmediately],
   );
 
   const updatePortion = useCallback(
@@ -409,6 +491,8 @@ export function useInventorySession() {
     executeBackupImport,
     updateHeader,
     updateQuantity,
+    updateLiquidDensity,
+    liquidDensities,
     updatePortion,
     updateObservations,
     toggleSupplierItem,
