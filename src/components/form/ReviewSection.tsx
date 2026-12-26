@@ -7,6 +7,8 @@ import {
   calculateInventoryProgress,
   formatDisplayDate,
 } from '../../utils/inventoryHelpers';
+import { IconCheckCircle, IconImage } from './Icons';
+import { Spinner } from './Spinner';
 
 interface ReviewSectionProps {
   record: InventoryRecord;
@@ -16,7 +18,6 @@ interface ReviewSectionProps {
   onOpenExport: () => void;
   onMarkCompleted: () => void;
   onReopenDraft: () => void;
-  onBackHome: () => void;
 }
 
 export function ReviewSection({
@@ -27,7 +28,6 @@ export function ReviewSection({
   onOpenExport,
   onMarkCompleted,
   onReopenDraft,
-  onBackHome,
 }: ReviewSectionProps) {
   const progress = calculateInventoryProgress(record);
 
@@ -155,7 +155,10 @@ export function ReviewSection({
             className="btn btn--primary btn--lg"
             onClick={onOpenExport}
           >
-            Generar hojas PNG (WhatsApp)
+            <span className="btn__content">
+              <IconImage size={18} />
+              <span>Generar hojas PNG (WhatsApp)</span>
+            </span>
           </button>
           {record.status === 'draft' ? (
             <button
@@ -164,9 +167,18 @@ export function ReviewSection({
               disabled={isCompleting}
               onClick={onMarkCompleted}
             >
-              {isCompleting
-                ? 'Finalizando...'
-                : 'Finalizar y marcar como completado'}
+              <span className="btn__content">
+                {isCompleting ? (
+                  <Spinner size={16} />
+                ) : (
+                  <IconCheckCircle size={18} />
+                )}
+                <span>
+                  {isCompleting
+                    ? 'Finalizando...'
+                    : 'Finalizar y marcar como completado'}
+                </span>
+              </span>
             </button>
           ) : (
             <button
@@ -177,13 +189,6 @@ export function ReviewSection({
               Reabrir como borrador
             </button>
           )}
-          <button
-            type="button"
-            className="btn btn--secondary btn--lg"
-            onClick={onBackHome}
-          >
-            Volver al inicio
-          </button>
         </div>
       </div>
     </section>

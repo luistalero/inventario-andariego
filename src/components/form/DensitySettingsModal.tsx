@@ -110,7 +110,7 @@ export function DensitySettingsModal({
                   >
                     {currentDensity
                       ? `${currentDensity} g/ml`
-                      : 'Sin densidad configurada'}
+                      : 'Sin configurar'}
                   </span>
                 </div>
 

@@ -1,6 +1,7 @@
 import { useMemo, useState } from 'react';
 import { getAllPurchaseChecklistGroups } from '../../data/supplierCatalog';
 import type { ExtraSupplierRow } from '../../types/inventory';
+import { IconChevronDown, IconSearch } from './Icons';
 
 interface SuppliersSectionProps {
   supplierChecks: Record<string, boolean>;
@@ -63,14 +64,17 @@ export function SuppliersSection({
           Buscar producto para comprar
         </label>
         <div className="search-row">
-          <input
-            id="supplier-search"
-            type="search"
-            className="input-control"
-            value={searchQuery}
-            onChange={(e) => setSearchQuery(e.target.value)}
-            placeholder="Buscar producto o proveedor..."
-          />
+          <div className="search-input-wrap">
+            <IconSearch size={17} className="search-input-wrap__icon" />
+            <input
+              id="supplier-search"
+              type="search"
+              className="input-control search-input-wrap__field"
+              value={searchQuery}
+              onChange={(e) => setSearchQuery(e.target.value)}
+              placeholder="Buscar producto o proveedor..."
+            />
+          </div>
           {searchQuery && (
             <button
               type="button"
@@ -104,8 +108,11 @@ export function SuppliersSection({
                   <span className="supplier-card__badge">
                     {groupCheckedCount}/{group.items.length}
                   </span>
-                  <span className="supplier-card__chevron" aria-hidden="true">
-                    {isCollapsed ? '▸' : '▾'}
+                  <span
+                    className={`supplier-card__chevron ${isCollapsed ? 'supplier-card__chevron--collapsed' : ''}`}
+                    aria-hidden="true"
+                  >
+                    <IconChevronDown size={16} />
                   </span>
                 </span>
               </button>
@@ -135,11 +142,20 @@ export function SuppliersSection({
         })}
 
         {filteredGroups.length === 0 && (
-          <div className="card">
-            <p className="muted-text">
-              No se encontraron productos que coincidan con &ldquo;
-              {searchQuery}&rdquo;.
+          <div className="card empty-state">
+            <span className="empty-state__icon" aria-hidden="true">
+              <IconSearch size={22} />
+            </span>
+            <p className="empty-state__title">
+              No se encontraron productos para &ldquo;{searchQuery}&rdquo;.
             </p>
+            <button
+              type="button"
+              className="btn btn--secondary btn--sm"
+              onClick={() => setSearchQuery('')}
+            >
+              Mostrar todos
+            </button>
           </div>
         )}
 
@@ -165,7 +181,7 @@ export function SuppliersSection({
                   onChange={(e) =>
                     onUpdateExtraRow(index, { name: e.target.value })
                   }
-                  placeholder={`Producto adicional ${index + 1} (ej: Vaso 20 oz)`}
+                  placeholder="Ej: Vaso 20 oz"
                 />
                 <label className="extra-row__check">
                   <input

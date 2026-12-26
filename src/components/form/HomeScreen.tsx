@@ -19,11 +19,25 @@ import {
   isNativeAndroidApp,
   saveAndShareJsonBackupNative,
 } from '../../utils/nativeFiles';
+import {
+  dismissWelcomeForSession,
+  isWelcomeDismissedForSession,
+} from '../seasonal/seasonalUtils';
+import { SeasonalDecor } from '../seasonal/SeasonalDecor';
 import { ConfirmDeleteDialog } from './ConfirmDeleteDialog';
 import { ConfirmReuseDialog } from './ConfirmReuseDialog';
 import { DensitySettingsModal } from './DensitySettingsModal';
+import {
+  IconClipboard,
+  IconDownload,
+  IconDroplet,
+  IconPlay,
+  IconPlus,
+  IconUpload,
+} from './Icons';
 import { ImportBackupDialog } from './ImportBackupDialog';
 import { SaveStatusBadge } from './SaveStatusBadge';
+import { Spinner } from './Spinner';
 
 interface HomeScreenProps {
   activeInventory: InventoryRecord | null;
@@ -31,6 +45,8 @@ interface HomeScreenProps {
   liquidDensities: LiquidDensitiesConfig;
   saveStatus: SaveStatus;
   lastSavedAt: string | null;
+  seasonalEnabled?: boolean;
+  onToggleSeasonal?: () => void;
   onStartNew: () => void;
   onContinueActive: () => void;
   onOpenInventory: (id: string) => void;
@@ -57,6 +73,8 @@ export function HomeScreen({
   liquidDensities,
   saveStatus,
   lastSavedAt,
+  seasonalEnabled = false,
+  onToggleSeasonal,
   onStartNew,
   onContinueActive,
   onOpenInventory,
@@ -77,7 +95,16 @@ export function HomeScreen({
     useState<BackupImportAnalysis | null>(null);
   const [showDensities, setShowDensities] = useState(false);
   const [showHistory, setShowHistory] = useState(true);
+  const [backupBusy, setBackupBusy] = useState<'export' | 'import' | null>(null);
   const [feedback, setFeedback] = useState<FeedbackMessage | null>(null);
+  const [welcomeDismissed, setWelcomeDismissed] = useState<boolean>(() =>
+    isWelcomeDismissedForSession(),
+  );
+
+  const handleDismissWelcome = () => {
+    dismissWelcomeForSession();
+    setWelcomeDismissed(true);
+  };
 
   const fileInputRef = useRef<HTMLInputElement | null>(null);
 
@@ -87,6 +114,8 @@ export function HomeScreen({
     : null;
 
   const handleExportClick = async () => {
+    if (backupBusy) return;
+    setBackupBusy('export');
     setFeedback(null);
     try {
       const payload = await onExportBackup();
@@ -125,14 +154,17 @@ export function HomeScreen({
             ? error.message
             : 'No se pudo exportar la copia de seguridad.',
       });
+    } finally {
+      setBackupBusy(null);
     }
   };
 
   const handleFileChange = async (event: ChangeEvent<HTMLInputElement>) => {
     const file = event.target.files?.[0];
     event.target.value = '';
-    if (!file) return;
+    if (!file || backupBusy) return;
 
+    setBackupBusy('import');
     setFeedback(null);
     try {
       const text = await file.text();
@@ -146,13 +178,16 @@ export function HomeScreen({
             ? error.message
             : 'El archivo de copia de seguridad es inválido.',
       });
+    } finally {
+      setBackupBusy(null);
     }
   };
 
   const handleConfirmImport = async (strategy: ConflictResolutionStrategy) => {
-    if (!importAnalysis) return;
+    if (!importAnalysis || backupBusy) return;
     const analysis = importAnalysis;
     setImportAnalysis(null);
+    setBackupBusy('import');
 
     try {
       const result = await onExecuteBackupImport(analysis.payload, strategy);
@@ -179,6 +214,8 @@ export function HomeScreen({
             ? error.message
             : 'Error al importar la copia de seguridad.',
       });
+    } finally {
+      setBackupBusy(null);
     }
   };
 
@@ -195,7 +232,10 @@ export function HomeScreen({
 
   return (
     <div className="app-shell">
-      <header className="app-header">
+      <header
+        className={`app-header ${seasonalEnabled ? 'seasonal-host' : ''}`}
+      >
+        <SeasonalDecor enabled={seasonalEnabled} />
         <div className="app-header__top">
           <div className="app-header__brand">
             <img
@@ -213,6 +253,32 @@ export function HomeScreen({
       </header>
 
       <main className="app-main">
+        {seasonalEnabled && !welcomeDismissed && (
+          <div className="seasonal-welcome" role="status">
+            <div className="seasonal-welcome__body">
+              <svg
+                className="seasonal-welcome__icon"
+                width="16"
+                height="16"
+                viewBox="0 0 16 16"
+                fill="currentColor"
+                aria-hidden="true"
+              >
+                <path d="M8 1l1.6 5.4L15 8l-5.4 1.6L8 15l-1.6-5.4L1 8l5.4-1.6L8 1z" />
+              </svg>
+              <span>Felices fiestas · Modo navideño activo</span>
+            </div>
+            <button
+              type="button"
+              className="seasonal-welcome__close"
+              aria-label="Ocultar saludo navideño"
+              onClick={handleDismissWelcome}
+            >
+              ×
+            </button>
+          </div>
+        )}
+
         <section className="card hero-card">
           <h2>Acciones principales</h2>
           <div className="stack-actions">
@@ -221,7 +287,10 @@ export function HomeScreen({
               className="btn btn--primary btn--lg"
               onClick={onStartNew}
             >
-              Iniciar inventario nuevo
+              <span className="btn__content">
+                <IconPlus size={20} />
+                <span>Iniciar inventario nuevo</span>
+              </span>
             </button>
 
             {latestInventory && (
@@ -234,8 +303,13 @@ export function HomeScreen({
                     : () => onOpenInventory(latestInventory.id)
                 }
               >
-                Continuar último inventario
-                {latestProgress ? ` (${latestProgress.percentage}%)` : ''}
+                <span className="btn__content">
+                  <IconPlay size={18} />
+                  <span>
+                    Continuar último inventario
+                    {latestProgress ? ` (${latestProgress.percentage}%)` : ''}
+                  </span>
+                </span>
               </button>
             )}
 
@@ -244,7 +318,10 @@ export function HomeScreen({
               className="btn btn--secondary btn--lg"
               onClick={() => setShowDensities(true)}
             >
-              Densidades (gr → ml)
+              <span className="btn__content">
+                <IconDroplet size={18} />
+                <span>Densidades (gr → ml)</span>
+              </span>
             </button>
           </div>
         </section>
@@ -274,16 +351,40 @@ export function HomeScreen({
             <button
               type="button"
               className="btn btn--secondary"
+              disabled={backupBusy !== null}
               onClick={() => void handleExportClick()}
             >
-              Exportar respaldo
+              <span className="btn__content">
+                {backupBusy === 'export' ? (
+                  <Spinner size={15} />
+                ) : (
+                  <IconDownload size={16} />
+                )}
+                <span>
+                  {backupBusy === 'export'
+                    ? 'Exportando...'
+                    : 'Exportar respaldo'}
+                </span>
+              </span>
             </button>
             <button
               type="button"
               className="btn btn--ghost"
+              disabled={backupBusy !== null}
               onClick={() => fileInputRef.current?.click()}
             >
-              Importar respaldo
+              <span className="btn__content">
+                {backupBusy === 'import' ? (
+                  <Spinner size={15} />
+                ) : (
+                  <IconUpload size={16} />
+                )}
+                <span>
+                  {backupBusy === 'import'
+                    ? 'Importando...'
+                    : 'Importar respaldo'}
+                </span>
+              </span>
             </button>
           </div>
 
@@ -312,9 +413,17 @@ export function HomeScreen({
           </div>
 
           {history.length === 0 ? (
-            <p className="muted-text">
-              Aún no hay inventarios guardados en este dispositivo.
-            </p>
+            <div className="empty-state">
+              <span className="empty-state__icon" aria-hidden="true">
+                <IconClipboard size={22} />
+              </span>
+              <p className="empty-state__title">
+                Aún no hay inventarios guardados en este dispositivo.
+              </p>
+              <p className="empty-state__hint">
+                Inicia un inventario nuevo o importa una copia de seguridad JSON.
+              </p>
+            </div>
           ) : !showHistory ? (
             <p className="muted-text">
               Toca &ldquo;Ver historial&rdquo; para consultar, editar o eliminar
@@ -388,6 +497,31 @@ export function HomeScreen({
             </ul>
           )}
         </section>
+
+        {onToggleSeasonal && (
+          <div className="seasonal-toggle-row">
+            <button
+              type="button"
+              className={`seasonal-toggle-btn ${seasonalEnabled ? 'seasonal-toggle-btn--active' : ''}`}
+              aria-pressed={seasonalEnabled}
+              onClick={onToggleSeasonal}
+            >
+              <svg
+                width="14"
+                height="14"
+                viewBox="0 0 16 16"
+                fill="currentColor"
+                aria-hidden="true"
+              >
+                <path d="M8 1l1.6 5.4L15 8l-5.4 1.6L8 15l-1.6-5.4L1 8l5.4-1.6L8 1z" />
+              </svg>
+              <span>
+                Decoración navideña:{' '}
+                {seasonalEnabled ? 'Activada' : 'Desactivada'}
+              </span>
+            </button>
+          </div>
+        )}
       </main>
 
       {reuseCandidate && (

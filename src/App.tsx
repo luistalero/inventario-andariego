@@ -2,12 +2,23 @@ import { useEffect, useRef, useState } from 'react';
 import { ExportPreviewModal } from './components/export/ExportPreviewModal';
 import { HomeScreen } from './components/form/HomeScreen';
 import { InventoryEditor } from './components/form/InventoryEditor';
+import { Spinner } from './components/form/Spinner';
+import {
+  readSeasonalPreference,
+  resolveSeasonalEnabled,
+  type SeasonalPreference,
+  writeSeasonalPreference,
+} from './components/seasonal/seasonalUtils';
 import { useInventorySession } from './hooks/useInventorySession';
 import type { InventoryRecord } from './types/inventory';
 
 type ScreenView = 'home' | 'editor';
 
-function App() {
+interface AppProps {
+  referenceDate?: Date;
+}
+
+function App({ referenceDate }: AppProps = {}) {
   const {
     isLoading,
     activeInventory,
@@ -35,13 +46,48 @@ function App() {
   } = useInventorySession();
 
   const [view, setView] = useState<ScreenView>('home');
+  const [bootMinElapsed, setBootMinElapsed] = useState(false);
+  const [showBootScreen, setShowBootScreen] = useState(true);
   const [exportTarget, setExportTarget] = useState<InventoryRecord | null>(
     null,
   );
   const [isCompleting, setIsCompleting] = useState(false);
   const [completionError, setCompletionError] = useState<string | null>(null);
+  const [seasonalPreference, setSeasonalPreference] =
+    useState<SeasonalPreference>(() => readSeasonalPreference());
+  const seasonalEnabled = resolveSeasonalEnabled(
+    seasonalPreference,
+    referenceDate,
+  );
+
+  const handleToggleSeasonal = () => {
+    const nextPref: SeasonalPreference = seasonalEnabled ? 'off' : 'on';
+    writeSeasonalPreference(nextPref);
+    setSeasonalPreference(nextPref);
+  };
   const viewRef = useRef<ScreenView>(view);
   const exportTargetRef = useRef<InventoryRecord | null>(exportTarget);
+
+  useEffect(() => {
+    const minTimer = window.setTimeout(() => {
+      setBootMinElapsed(true);
+    }, 320);
+    return () => {
+      window.clearTimeout(minTimer);
+    };
+  }, []);
+
+  const isLeavingBoot = showBootScreen && !isLoading && bootMinElapsed;
+
+  useEffect(() => {
+    if (!isLeavingBoot) return;
+    const exitTimer = window.setTimeout(() => {
+      setShowBootScreen(false);
+    }, 180);
+    return () => {
+      window.clearTimeout(exitTimer);
+    };
+  }, [isLeavingBoot]);
 
   useEffect(() => {
     viewRef.current = view;
@@ -73,13 +119,38 @@ function App() {
     setView('editor');
   };
 
-  if (isLoading) {
+  if (showBootScreen) {
     return (
       <div className="app-shell">
-        <main className="app-main loading-screen">
-          <div className="card">
-            <h2>Inventario Andariego</h2>
-            <p className="muted-text">Cargando inventarios guardados...</p>
+        <main
+          className={`app-main boot-screen ${isLeavingBoot ? 'boot-screen--leaving' : ''}`}
+          role="status"
+          aria-live="polite"
+          aria-label="Iniciando Inventario Andariego"
+        >
+          <div className="boot-hero">
+            <img
+              src="/andariego-logo.png"
+              alt="Logo Andariego"
+              className="boot-hero__logo"
+            />
+            <h1 className="boot-hero__title">Inventario Andariego</h1>
+            <p className="boot-hero__status">
+              <Spinner size={15} />
+              <span>Preparando tus inventarios...</span>
+            </p>
+          </div>
+
+          <div className="boot-skeleton" aria-hidden="true">
+            <div className="card boot-skeleton__card">
+              <span className="skeleton-line skeleton-line--md" />
+              <span className="skeleton-block boot-skeleton__btn" />
+              <span className="skeleton-block boot-skeleton__btn" />
+            </div>
+            <div className="card boot-skeleton__card">
+              <span className="skeleton-line skeleton-line--sm" />
+              <span className="skeleton-line skeleton-line--lg" />
+            </div>
           </div>
         </main>
       </div>
@@ -148,6 +219,7 @@ function App() {
           liquidDensities={liquidDensities}
           saveStatus={saveStatus}
           lastSavedAt={lastSavedAt}
+          seasonalEnabled={seasonalEnabled}
           isCompleting={isCompleting}
           completionError={completionError}
           onBackHome={() => void handleBackHome()}
@@ -182,6 +254,8 @@ function App() {
         liquidDensities={liquidDensities}
         saveStatus={saveStatus}
         lastSavedAt={lastSavedAt}
+        seasonalEnabled={seasonalEnabled}
+        onToggleSeasonal={handleToggleSeasonal}
         onStartNew={() => void handleStartNew()}
         onContinueActive={enterEditor}
         onOpenInventory={(id) => void handleOpenInventory(id)}

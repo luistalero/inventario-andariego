@@ -7,8 +7,10 @@ import type {
   LiquidDensitiesConfig,
 } from '../../types/inventory';
 import { calculateInventoryProgress } from '../../utils/inventoryHelpers';
+import { SeasonalDecor } from '../seasonal/SeasonalDecor';
 import { CategorySection } from './CategorySection';
 import { HeaderForm } from './HeaderForm';
+import { IconArrowLeft, IconArrowRight, IconChevronLeft } from './Icons';
 import { ObservationsSection } from './ObservationsSection';
 import { PortionsSection } from './PortionsSection';
 import { ReviewSection } from './ReviewSection';
@@ -41,6 +43,7 @@ interface InventoryEditorProps {
   liquidDensities: LiquidDensitiesConfig;
   saveStatus: SaveStatus;
   lastSavedAt: string | null;
+  seasonalEnabled?: boolean;
   onBackHome: () => void;
   onUpdateHeader: (patch: Partial<InventoryHeader>) => void;
   onUpdateQuantity: (productId: string, value: string) => void;
@@ -67,6 +70,7 @@ export function InventoryEditor({
   liquidDensities,
   saveStatus,
   lastSavedAt,
+  seasonalEnabled = false,
   isCompleting = false,
   completionError = null,
   onBackHome,
@@ -115,7 +119,10 @@ export function InventoryEditor({
 
   return (
     <div className="app-shell">
-      <header className="editor-header">
+      <header
+        className={`editor-header ${seasonalEnabled ? 'seasonal-host' : ''}`}
+      >
+        <SeasonalDecor enabled={seasonalEnabled} />
         <div className="editor-header__top">
           <button
             type="button"
@@ -123,7 +130,10 @@ export function InventoryEditor({
             onClick={onBackHome}
             aria-label="Volver al inicio"
           >
-            ← Inicio
+            <span className="btn__content">
+              <IconArrowLeft size={16} />
+              <span>Inicio</span>
+            </span>
           </button>
           <span className="editor-header__title">{currentTab.label}</span>
           <SaveStatusBadge status={saveStatus} lastSavedAt={lastSavedAt} />
@@ -218,7 +228,6 @@ export function InventoryEditor({
             onOpenExport={onOpenExport}
             onMarkCompleted={onMarkCompleted}
             onReopenDraft={onReopenDraft}
-            onBackHome={onBackHome}
           />
         )}
       </main>
@@ -232,7 +241,10 @@ export function InventoryEditor({
             currentIndex > 0 && goToSection(EDITOR_SECTIONS[currentIndex - 1].id)
           }
         >
-          ← Anterior
+          <span className="btn__content">
+            <IconChevronLeft size={16} />
+            <span>Anterior</span>
+          </span>
         </button>
 
         {currentIndex < EDITOR_SECTIONS.length - 1 ? (
@@ -241,7 +253,10 @@ export function InventoryEditor({
             className="btn btn--primary"
             onClick={() => goToSection(EDITOR_SECTIONS[currentIndex + 1].id)}
           >
-            Siguiente →
+            <span className="btn__content">
+              <span>Siguiente</span>
+              <IconArrowRight size={16} />
+            </span>
           </button>
         ) : (
           <button

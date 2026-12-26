@@ -1,0 +1,218 @@
+/* Capa visual navideña desacoplada para Inventario Andariego */
+
+.seasonal-host {
+  overflow: hidden;
+}
+
+.seasonal-host > *:not(.seasonal-decor) {
+  position: relative;
+  z-index: 1;
+}
+
+.seasonal-decor {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  pointer-events: none;
+  overflow: hidden;
+}
+
+.seasonal-branch {
+  position: absolute;
+  top: 0;
+  width: 68px;
+  height: 44px;
+  opacity: 0.72;
+}
+
+.seasonal-branch--left {
+  left: -4px;
+}
+
+.seasonal-branch--right {
+  right: -4px;
+  transform: scaleX(-1);
+}
+
+.seasonal-light {
+  position: absolute;
+  width: 7px;
+  height: 7px;
+  border-radius: 999px;
+  animation: seasonalTwinkle 3.6s ease-in-out infinite;
+}
+
+.seasonal-light--1 {
+  top: 8px;
+  left: 24%;
+  background-color: #f7e8d0;
+  box-shadow: 0 0 6px rgba(247, 232, 208, 0.6);
+  animation-duration: 3.4s;
+}
+
+.seasonal-light--2 {
+  top: 5px;
+  left: 44%;
+  background-color: #c87d24;
+  box-shadow: 0 0 6px rgba(200, 125, 36, 0.65);
+  animation-duration: 3.9s;
+  animation-delay: 0.8s;
+}
+
+.seasonal-light--3 {
+  top: 7px;
+  right: 32%;
+  background-color: #4f8f86;
+  box-shadow: 0 0 6px rgba(79, 143, 134, 0.6);
+  animation-duration: 3.5s;
+  animation-delay: 1.4s;
+}
+
+.seasonal-light--4 {
+  top: 9px;
+  right: 16%;
+  background-color: #f7e8d0;
+  box-shadow: 0 0 6px rgba(247, 232, 208, 0.55);
+  animation-duration: 4s;
+  animation-delay: 0.4s;
+}
+
+.seasonal-star {
+  position: absolute;
+  color: #f7e8d0;
+  animation: seasonalStarPulse 3.8s ease-in-out infinite;
+}
+
+.seasonal-star--1 {
+  top: 16px;
+  left: 34%;
+  opacity: 0.55;
+  animation-delay: 0.5s;
+}
+
+.seasonal-star--2 {
+  top: 14px;
+  right: 24%;
+  color: #c87d24;
+  opacity: 0.65;
+  animation-delay: 1.6s;
+}
+
+.seasonal-star--3 {
+  bottom: 8px;
+  right: 12%;
+  opacity: 0.45;
+  animation-delay: 2.2s;
+}
+
+.seasonal-decor--paused .seasonal-light,
+.seasonal-decor--paused .seasonal-star {
+  animation-play-state: paused !important;
+}
+
+/* Bienvenida festiva discreta y no bloqueante */
+.seasonal-welcome {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 10px 12px;
+  border-radius: var(--radius-sm);
+  background-color: var(--color-selected-bg);
+  border: 1px solid #e7d1af;
+  color: var(--color-primary);
+  font-size: 0.85rem;
+}
+
+.seasonal-welcome__body {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+
+.seasonal-welcome__icon {
+  color: var(--color-secondary);
+  flex-shrink: 0;
+}
+
+.seasonal-welcome__close {
+  min-width: 32px;
+  min-height: 32px;
+  padding: 4px 8px;
+  border: 1px solid var(--color-border);
+  border-radius: 999px;
+  background-color: #ffffff;
+  color: var(--color-text-muted);
+  font-size: 0.8rem;
+  font-weight: 700;
+  flex-shrink: 0;
+}
+
+/* Control manual discreto en Inicio */
+.seasonal-toggle-row {
+  display: flex;
+  justify-content: center;
+  padding-top: 2px;
+}
+
+.seasonal-toggle-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  min-height: 38px;
+  padding: 6px 14px;
+  border-radius: 999px;
+  border: 1px solid var(--color-border);
+  background-color: var(--color-surface);
+  color: var(--color-text-muted);
+  font-size: 0.8rem;
+  font-weight: 600;
+  transition:
+    transform 0.1s ease,
+    border-color 0.15s ease,
+    background-color 0.15s ease,
+    color 0.15s ease;
+}
+
+.seasonal-toggle-btn--active {
+  border-color: #e7d1af;
+  background-color: var(--color-selected-bg);
+  color: var(--color-primary);
+}
+
+.seasonal-toggle-btn:active {
+  transform: scale(0.98);
+}
+
+@keyframes seasonalTwinkle {
+  0%,
+  100% {
+    opacity: 0.35;
+    transform: scale(0.9);
+  }
+  50% {
+    opacity: 0.92;
+    transform: scale(1.08);
+  }
+}
+
+@keyframes seasonalStarPulse {
+  0%,
+  100% {
+    opacity: 0.25;
+    transform: scale(0.92);
+  }
+  50% {
+    opacity: 0.72;
+    transform: scale(1.06);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .seasonal-light,
+  .seasonal-star {
+    animation: none !important;
+    opacity: 0.65;
+  }
+}

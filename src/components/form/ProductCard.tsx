@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import {
   QUICK_STATES,
   getQuickUnitsForProduct,
@@ -17,6 +17,7 @@ import {
   getCompatibleUnitsForRaw,
   parseQuantityString,
 } from '../../utils/quantityMath';
+import { IconPlus } from './Icons';
 
 interface ProductCardProps {
   item: ProductSchemaItem;
@@ -42,6 +43,15 @@ export function ProductCard({
   const [addAmount, setAddAmount] = useState('');
   const [addUnit, setAddUnit] = useState<string>(availableUnits[0] ?? 'und');
   const [addError, setAddError] = useState<string | null>(null);
+  const [justSummed, setJustSummed] = useState(false);
+
+  useEffect(() => {
+    if (!justSummed) return;
+    const timer = window.setTimeout(() => {
+      setJustSummed(false);
+    }, 620);
+    return () => window.clearTimeout(timer);
+  }, [justSummed]);
 
   const compatibleUnits = getCompatibleUnitsForRaw(value, availableUnits);
   const parsedCurrent = parseQuantityString(value);
@@ -99,6 +109,7 @@ export function ProductCard({
     setIsAdding(false);
     setAddAmount('');
     setAddError(null);
+    setJustSummed(true);
   };
 
   return (
@@ -125,10 +136,14 @@ export function ProductCard({
         <input
           id={inputId}
           type="text"
-          className="input-control product-card__input"
+          className={`input-control product-card__input ${justSummed ? 'input-control--summed' : ''}`}
           value={value}
-          onChange={(e) => onChange(e.target.value)}
-          placeholder="Ej: 4 und, 1/2 kg, No hay"
+          onChange={(e) => {
+            if (justSummed) setJustSummed(false);
+            onChange(e.target.value);
+          }}
+          onAnimationEnd={() => setJustSummed(false)}
+          placeholder="Ej: 4 und, 1/2 kg"
           autoComplete="off"
         />
         <button
@@ -138,7 +153,7 @@ export function ProductCard({
           aria-expanded={isAdding}
           onClick={handleOpenAdd}
         >
-          +
+          <IconPlus size={18} />
         </button>
       </div>
 
@@ -236,34 +251,45 @@ export function ProductCard({
         </div>
       )}
 
-      <div className="quick-row" aria-label={`Estados rápidos para ${item.name}`}>
-        {QUICK_STATES.map((stateLabel) => {
-          const active = value.trim().toLowerCase() === stateLabel.toLowerCase();
-          return (
-            <button
-              key={stateLabel}
-              type="button"
-              className={`chip-state ${active ? 'chip-state--active' : ''}`}
-              onClick={() => onChange(active ? '' : stateLabel)}
-            >
-              {stateLabel}
-            </button>
-          );
-        })}
-      </div>
-
-      <div className="quick-row quick-row--units" aria-label={`Unidades para ${item.name}`}>
-        {availableUnits.map((unit) => (
-          <button
-            key={unit}
-            type="button"
-            className="chip-unit"
-            onClick={() => onChange(applyQuickUnit(value, unit))}
+      {!isAdding && (
+        <>
+          <div
+            className="quick-row"
+            aria-label={`Estados rápidos para ${item.name}`}
           >
-            {unit}
-          </button>
-        ))}
-      </div>
+            {QUICK_STATES.map((stateLabel) => {
+              const active =
+                value.trim().toLowerCase() === stateLabel.toLowerCase();
+              return (
+                <button
+                  key={stateLabel}
+                  type="button"
+                  className={`chip-state ${active ? 'chip-state--active' : ''}`}
+                  onClick={() => onChange(active ? '' : stateLabel)}
+                >
+                  {stateLabel}
+                </button>
+              );
+            })}
+          </div>
+
+          <div
+            className="quick-row quick-row--units"
+            aria-label={`Unidades para ${item.name}`}
+          >
+            {availableUnits.map((unit) => (
+              <button
+                key={unit}
+                type="button"
+                className="chip-unit"
+                onClick={() => onChange(applyQuickUnit(value, unit))}
+              >
+                {unit}
+              </button>
+            ))}
+          </div>
+        </>
+      )}
 
       {isDensityConfigurableProduct(item.id) && conversion && (
         <div

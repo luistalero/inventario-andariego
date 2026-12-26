@@ -10,7 +10,8 @@ export function SaveStatusBadge({ status, lastSavedAt }: SaveStatusBadgeProps) {
   if (status === 'saving') {
     return (
       <span className="save-badge save-badge--saving" role="status">
-        Guardando...
+        <span className="save-badge__dot" aria-hidden="true" />
+        <span>Guardando...</span>
       </span>
     );
   }
@@ -27,7 +28,23 @@ export function SaveStatusBadge({ status, lastSavedAt }: SaveStatusBadgeProps) {
     const timeText = formatSavedTime(lastSavedAt);
     return (
       <span className="save-badge save-badge--saved" role="status">
-        {timeText ? `Guardado ${timeText}` : 'Guardado'}
+        <svg
+          className="save-badge__check"
+          width="12"
+          height="12"
+          viewBox="0 0 16 16"
+          fill="none"
+          aria-hidden="true"
+        >
+          <path
+            d="M3.5 8.5L6.5 11.5L12.5 4.5"
+            stroke="currentColor"
+            strokeWidth="2.2"
+            strokeLinecap="round"
+            strokeLinejoin="round"
+          />
+        </svg>
+        <span>{timeText ? `Guardado ${timeText}` : 'Guardado'}</span>
       </span>
     );
   }

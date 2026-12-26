@@ -48,7 +48,7 @@ describe('v1.4 Fase 2 — Persistencia de densidades, acumulación, historial y 
     await user.click(
       await screen.findByRole('button', { name: /Densidades \(gr → ml\)/i }),
     );
-    expect(screen.getAllByText('Sin densidad configurada')).toHaveLength(5);
+    expect(screen.getAllByText('Sin configurar')).toHaveLength(5);
 
     const aceiteDensityInput = screen.getByLabelText('Aceite');
     await user.type(aceiteDensityInput, '0');

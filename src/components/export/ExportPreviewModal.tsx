@@ -1,5 +1,7 @@
 import { useEffect, useState } from 'react';
 import type { InventoryRecord } from '../../types/inventory';
+import { IconArrowLeft, IconDownload, IconShare } from '../form/Icons';
+import { Spinner } from '../form/Spinner';
 import {
   downloadSheetPng,
   generateInventorySheets,
@@ -20,6 +22,9 @@ export function ExportPreviewModal({
   const [activeSheet, setActiveSheet] = useState<1 | 2>(1);
   const [sheets, setSheets] = useState<GeneratedInventorySheets | null>(null);
   const [isGenerating, setIsGenerating] = useState(true);
+  const [busyAction, setBusyAction] = useState<
+    'share' | 'downloadOne' | 'downloadBoth' | null
+  >(null);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const [statusMessage, setStatusMessage] = useState<string | null>(null);
 
@@ -68,7 +73,8 @@ export function ExportPreviewModal({
     : null;
 
   const handleDownloadCurrent = async () => {
-    if (!currentSheet) return;
+    if (!currentSheet || busyAction === 'downloadOne') return;
+    setBusyAction('downloadOne');
     setErrorMessage(null);
     try {
       await downloadSheetPng(currentSheet);
@@ -79,11 +85,14 @@ export function ExportPreviewModal({
           ? error.message
           : `No se pudo guardar ${currentSheet.filename}.`,
       );
+    } finally {
+      setBusyAction(null);
     }
   };
 
   const handleDownloadBoth = async () => {
-    if (!sheets) return;
+    if (!sheets || busyAction === 'downloadBoth') return;
+    setBusyAction('downloadBoth');
     setErrorMessage(null);
     try {
       await downloadSheetPng(sheets.sheet1);
@@ -95,11 +104,14 @@ export function ExportPreviewModal({
           ? error.message
           : 'No se pudieron guardar ambas hojas PNG.',
       );
+    } finally {
+      setBusyAction(null);
     }
   };
 
   const handleShare = async () => {
-    if (!sheets) return;
+    if (!sheets || busyAction === 'share') return;
+    setBusyAction('share');
     setErrorMessage(null);
     setStatusMessage(null);
     try {
@@ -115,6 +127,8 @@ export function ExportPreviewModal({
           ? error.message
           : 'No se pudieron compartir las imágenes.',
       );
+    } finally {
+      setBusyAction(null);
     }
   };
 
@@ -127,8 +141,16 @@ export function ExportPreviewModal({
     >
       <div className="export-shell">
         <header className="export-header">
-          <button type="button" className="btn-back" onClick={onClose}>
-            ← Cerrar
+          <button
+            type="button"
+            className="btn-back"
+            onClick={onClose}
+            aria-label="Cerrar vista previa"
+          >
+            <span className="btn__content">
+              <IconArrowLeft size={16} />
+              <span>Cerrar</span>
+            </span>
           </button>
           <h2 id="export-modal-title" className="export-header__title">
             Vista previa PNG
@@ -159,10 +181,26 @@ export function ExportPreviewModal({
 
         <main className="export-body">
           {isGenerating && (
-            <div className="card">
-              <p className="muted-text">
-                Generando Hoja 1 y Hoja 2 en alta resolución...
-              </p>
+            <div className="export-generating" role="status" aria-live="polite">
+              <div className="card export-generating__banner">
+                <Spinner size={18} />
+                <span>Generando Hoja 1 y Hoja 2...</span>
+              </div>
+              <div
+                className="export-preview-frame export-preview-frame--skeleton"
+                aria-hidden="true"
+              >
+                <div className="export-skeleton-sheet">
+                  <div className="skeleton-line skeleton-line--lg" />
+                  <div className="skeleton-line skeleton-line--md" />
+                  <div className="export-skeleton-grid">
+                    <span className="skeleton-block" />
+                    <span className="skeleton-block" />
+                    <span className="skeleton-block" />
+                    <span className="skeleton-block" />
+                  </div>
+                </div>
+              </div>
             </div>
           )}
 
@@ -194,24 +232,60 @@ export function ExportPreviewModal({
             <button
               type="button"
               className="btn btn--primary btn--lg"
+              disabled={busyAction === 'share'}
               onClick={() => void handleShare()}
             >
-              Compartir ambas hojas (WhatsApp)
+              <span className="btn__content">
+                {busyAction === 'share' ? (
+                  <Spinner size={16} />
+                ) : (
+                  <IconShare size={18} />
+                )}
+                <span>
+                  {busyAction === 'share'
+                    ? 'Compartiendo...'
+                    : 'Compartir ambas hojas (WhatsApp)'}
+                </span>
+              </span>
             </button>
             <div className="export-footer__downloads">
               <button
                 type="button"
                 className="btn btn--secondary"
+                disabled={busyAction === 'downloadOne'}
                 onClick={() => void handleDownloadCurrent()}
               >
-                Descargar Hoja {activeSheet}
+                <span className="btn__content">
+                  {busyAction === 'downloadOne' ? (
+                    <Spinner size={15} />
+                  ) : (
+                    <IconDownload size={16} />
+                  )}
+                  <span>
+                    {busyAction === 'downloadOne'
+                      ? 'Guardando...'
+                      : `Descargar Hoja ${activeSheet}`}
+                  </span>
+                </span>
               </button>
               <button
                 type="button"
                 className="btn btn--outline"
+                disabled={busyAction === 'downloadBoth'}
                 onClick={() => void handleDownloadBoth()}
               >
-                Descargar ambas
+                <span className="btn__content">
+                  {busyAction === 'downloadBoth' ? (
+                    <Spinner size={15} />
+                  ) : (
+                    <IconDownload size={16} />
+                  )}
+                  <span>
+                    {busyAction === 'downloadBoth'
+                      ? 'Guardando...'
+                      : 'Descargar ambas'}
+                  </span>
+                </span>
               </button>
             </div>
           </footer>
